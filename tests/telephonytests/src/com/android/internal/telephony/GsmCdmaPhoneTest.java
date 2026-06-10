@@ -1238,6 +1238,26 @@ public class GsmCdmaPhoneTest extends TelephonyTest {
 
     @Test
     @SmallTest
+    public void testReapplyUiccAfterCallEnds() {
+        mPhoneUT.mCi = mMockCi;
+        doReturn(mUiccSlot).when(mUiccController).getUiccSlotForPhone(anyInt());
+        doReturn(IccCardStatus.CardState.CARDSTATE_PRESENT).when(mUiccSlot).getCardState();
+        doReturn("Fake iccId").when(mUiccSlot).getIccId(anyInt());
+        mCT.mState = PhoneConstants.State.OFFHOOK;
+        Message.obtain(mPhoneUT, Phone.EVENT_GET_UICC_APPS_ENABLEMENT_DONE,
+                new AsyncResult(null, false, null)).sendToTarget();
+        processAllMessages();
+        verify(mMockCi, never()).enableUiccApplications(anyBoolean(), any());
+
+        mCT.mState = PhoneConstants.State.IDLE;
+        mPhoneUT.notifyPreciseCallStateChanged();
+        mPhoneUT.notifyPreciseCallStateChanged();
+        processAllMessages();
+        verify(mMockCi).enableUiccApplications(eq(true), any());
+    }
+
+    @Test
+    @SmallTest
     public void testSetRadioPower() throws Exception {
         mPhoneUT.setRadioPower(false);
         verify(mSST).setRadioPowerForReason(false, false, false, false,
