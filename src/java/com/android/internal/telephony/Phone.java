@@ -275,7 +275,8 @@ public abstract class Phone extends Handler implements PhoneInternalInterface {
     protected static final int EVENT_SET_ALLOWED_NETWORK_TYPES_FOR_2G_DISABLED_DONE = 77;
     protected static final int EVENT_TIMEOUT_EMERGENCY_CALLS = 78;
     protected static final int EVENT_2G_ENABLED_EMERGENCY_CALL_NOTIFY = 79;
-    protected static final int EVENT_LAST = EVENT_2G_ENABLED_EMERGENCY_CALL_NOTIFY;
+    protected static final int EVENT_PRECISE_CALL_STATE_CHANGED_FOR_UICC = 80;
+    protected static final int EVENT_LAST = EVENT_PRECISE_CALL_STATE_CHANGED_FOR_UICC;
 
     // For shared prefs.
     private static final String GSM_ROAMING_LIST_OVERRIDE_PREFIX = "gsm_roaming_list_";

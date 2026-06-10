@@ -402,6 +402,9 @@ public class GsmCdmaPhone extends Phone {
                 this::post) {
             @Override
             public void onUiccApplicationsEnabledChanged(int subId) {
+                int phoneSubId = getSubId();
+                if (SubscriptionManager.isValidSubscriptionId(phoneSubId)
+                        && phoneSubId != subId) return;
                 reapplyUiccAppsEnablementIfNeeded(ENABLE_UICC_APPS_MAX_RETRIES);
             }
             @Override
@@ -499,6 +502,8 @@ public class GsmCdmaPhone extends Phone {
         if (hasCalling()) {
             mCT = mTelephonyComponentFactory.inject(GsmCdmaCallTracker.class.getName())
                     .makeGsmCdmaCallTracker(this, mFeatureFlags);
+            registerForPreciseCallStateChanged(this, EVENT_PRECISE_CALL_STATE_CHANGED_FOR_UICC,
+                    null);
         }
         mIccPhoneBookIntManager = mTelephonyComponentFactory
                 .inject(IccPhoneBookInterfaceManager.class.getName())
@@ -3199,6 +3204,12 @@ public class GsmCdmaPhone extends Phone {
                     onComplete.sendToTarget();
                 }
                 break;
+            case EVENT_PRECISE_CALL_STATE_CHANGED_FOR_UICC:
+                if (mUiccReapplyPending && getState() == PhoneConstants.State.IDLE) {
+                    reapplyUiccAppsEnablementIfNeeded(ENABLE_UICC_APPS_MAX_RETRIES);
+                }
+                break;
+
             case EVENT_GET_UICC_APPS_ENABLEMENT_DONE:
             case EVENT_UICC_APPS_ENABLEMENT_STATUS_CHANGED:
                 ar = (AsyncResult) msg.obj;
@@ -4284,7 +4295,19 @@ public class GsmCdmaPhone extends Phone {
         updateUiTtyMode(ttyMode);
     }
 
+    @Override
+    public void createImsPhone() {
+        super.createImsPhone();
+        if (mImsPhone != null) {
+            mImsPhone.registerForPreciseCallStateChanged(this,
+                    EVENT_PRECISE_CALL_STATE_CHANGED_FOR_UICC, null);
+        }
+    }
+
+    private boolean mUiccReapplyPending;
+
     private void reapplyUiccAppsEnablementIfNeeded(int retries) {
+        mUiccReapplyPending = false;
         UiccSlot slot = mUiccController.getUiccSlotForPhone(mPhoneId);
 
         // If no card is present or we don't have mUiccApplicationsEnabled yet, do nothing.
@@ -4319,6 +4342,11 @@ public class GsmCdmaPhone extends Phone {
         // If for any reason current state is different from configured state, re-apply the
         // configured state.
         if (expectedValue != mUiccApplicationsEnabled) {
+            PhoneConstants.State state = getState();
+            if (state == PhoneConstants.State.OFFHOOK || state == PhoneConstants.State.RINGING) {
+                mUiccReapplyPending = true;
+                return;
+            }
             mCi.enableUiccApplications(expectedValue, Message.obtain(
                     this, EVENT_REAPPLY_UICC_APPS_ENABLEMENT_DONE,
                     new Pair<>(expectedValue, retries)));
