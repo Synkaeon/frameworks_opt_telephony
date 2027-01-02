@@ -1551,7 +1551,7 @@ public class GsmCdmaPhoneTest extends TelephonyTest {
     }
 
     @Test
-    public void testN1ModeSetNullResponseClearsCachedState() {
+    public void testN1ModeSetNullResponseClearsCachedState() throws Exception {
         testNrCapabilityChanged_firstRequest_needsChange();
         mPhoneUT.handleMessage(mPhoneUT.obtainMessage(Phone.EVENT_SET_N1_MODE_ENABLED_DONE));
 
